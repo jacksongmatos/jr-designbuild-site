@@ -592,6 +592,13 @@ function ChatTab() {
     setErrors(errs);
     if (Object.keys(errs).length) return; // no blanks — can't run a proper intake
 
+    // Phone and e-mail typed in each other's box (a real test on 12/12/2026): swap them back.
+    if (/@/.test(form.phone) && !/@/.test(form.email) && /\d{7,}/.test(form.email.replace(/\D/g, ""))) {
+      const ph = form.email, em = form.phone;
+      form.phone = ph; form.email = em;
+      setForm((p) => ({ ...p, phone: ph, email: em }));
+    }
+
     setSubmitting(true);
     // Save the lead + alert the team immediately, so nothing is lost.
     try {
