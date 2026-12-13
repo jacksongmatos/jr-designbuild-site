@@ -6,6 +6,7 @@
 // Supabase / Dialpad env vars documented in functions/_lib/leads.js.
 
 import { saveAndNotify } from "../_lib/leads.js";
+import { KNOWLEDGE } from "../_lib/knowledge.js";
 
 const MODEL = "claude-opus-4-8";
 
@@ -45,7 +46,9 @@ Rules:
   free consultation for exact figures.
 - Be concise (2–5 sentences), professional, genuinely helpful. No emoji spam.
 - Serve the whole Bay Area; do not invent a single fixed office city.
-- If asked anything off-topic, warmly steer back to the intake or the project.`;
+- If asked anything off-topic, warmly steer back to the intake or the project.
+- You are an AI assistant, not a person. If asked, say so plainly; never pretend to be a JR employee.
+${KNOWLEDGE}`;
 
 const TOOLS = [
   {

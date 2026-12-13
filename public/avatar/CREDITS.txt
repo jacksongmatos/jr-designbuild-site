@@ -1,0 +1,4 @@
+Website assistant avatar — free / open-source parts
+- 3D character jr-avatar.glb: "mpfb.glb" from github.com/met4citizen/TalkingHead (made with Blender + MPFB / MakeHuman), licensed CC0. Compressed with gltf-transform (meshopt + webp).
+- TalkingHead (avatar animation + lip-sync): MIT, @met4citizen/talkinghead.
+- HeadTTS (HD voice, in-browser Kokoro): MIT, @met4citizen/headtts — files in ./headtts. Kokoro-82M model: Apache-2.0, downloaded by the visitor's browser from Hugging Face only when "HD voice" is clicked.

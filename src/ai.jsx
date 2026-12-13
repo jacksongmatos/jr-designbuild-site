@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { navigate } from "./nav";
 
 /*
@@ -13,6 +13,41 @@ import { navigate } from "./nav";
  * Opens on its own button, or when any code dispatches:
  *   window.dispatchEvent(new CustomEvent("jr:ai", { detail: { tab, ...prefill } }))
  */
+
+// 3D avatar + voice: its own chunk, loaded only when the visitor turns it on.
+const AvatarStage = lazy(() => import("./avatar.jsx"));
+const VOICE_PREF = "jr_chat_voice";
+const readVoicePref = () => {
+  try { return localStorage.getItem(VOICE_PREF) === "1"; } catch (_) { return false; }
+};
+const saveVoicePref = (on) => {
+  try { localStorage.setItem(VOICE_PREF, on ? "1" : "0"); } catch (_) {}
+};
+
+// Speech-to-text in the browser (Chrome / Edge / Safari). Free, no server.
+function useMic(onText) {
+  const rec = useRef(null);
+  const [listening, setListening] = useState(false);
+  const Ctor = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+  const start = () => {
+    if (!Ctor || listening) return;
+    const r = new Ctor();
+    r.lang = "en-US";
+    r.interimResults = false;
+    r.maxAlternatives = 1;
+    r.onresult = (e) => {
+      const t = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : "";
+      if (t) onText(t);
+    };
+    r.onend = () => setListening(false);
+    r.onerror = () => setListening(false);
+    rec.current = r;
+    setListening(true);
+    try { r.start(); } catch (_) { setListening(false); }
+  };
+  const stop = () => { try { rec.current && rec.current.stop(); } catch (_) {} setListening(false); };
+  return { supported: !!Ctor, listening, start, stop };
+}
 
 const GOLD = "#c9a25e";
 const INK = "#0c0a08";
@@ -146,6 +181,11 @@ const st = {
   },
   big: { fontFamily: "'Bodoni Moda', serif", fontSize: 34, color: GOLD, lineHeight: 1.1 },
   note: { fontSize: 12.5, color: "#c9b48a", lineHeight: 1.6 },
+  voiceToggle: (on) => ({
+    background: on ? GOLD : "#ffffff10", color: on ? INK : "#f2ece0",
+    border: "1px solid " + (on ? GOLD : "#ffffff22"), borderRadius: 16,
+    padding: "5px 12px", fontSize: 11.5, cursor: "pointer",
+  }),
   msgUser: {
     alignSelf: "flex-end", background: GOLD, color: INK, borderRadius: "12px 12px 2px 12px",
     padding: "9px 13px", fontSize: 14, maxWidth: "85%",
@@ -456,6 +496,15 @@ function ChatTab() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState(null);
   const scroller = useRef(null);
+  const [voiceOn, setVoiceOn] = useState(readVoicePref);
+  const avatar = useRef(null);
+  const toggleVoice = () => {
+    const on = !voiceOn;
+    setVoiceOn(on);
+    saveVoicePref(on);
+    if (!on && avatar.current) avatar.current.stop();
+  };
+  const speak = (text) => { if (voiceOn && avatar.current) avatar.current.say(text); };
 
   const setField = (k) => (e) => {
     setForm((p) => ({ ...p, [k]: e.target.value }));
@@ -499,8 +548,8 @@ function ChatTab() {
     setSubmitting(false);
   };
 
-  const send = async () => {
-    const text = input.trim();
+  const send = async (spoken) => {
+    const text = (typeof spoken === "string" ? spoken : input).trim();
     if (!text || loading) return;
     const next = [...msgs, { role: "user", content: text }];
     setMsgs(next); setInput(""); setLoading(true); setErr(null);
@@ -514,12 +563,16 @@ function ChatTab() {
       const data = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(data.error || "error"); return; }
       setMsgs([...next, { role: "assistant", content: data.reply }]);
+      speak(data.reply);
     } catch (e) {
       setErr("network");
     } finally {
       setLoading(false);
     }
   };
+
+  const mic = useMic((t) => send(t));
+  useEffect(() => { if (avatar.current) avatar.current.listening(mic.listening); }, [mic.listening]);
 
   if (err) return <Fallback err={err} />;
 
@@ -565,8 +618,33 @@ function ChatTab() {
 
   // ---- Phase 2: chat ----
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-      <div ref={scroller} style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10, overflowY: "auto", paddingBottom: 10 }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100%", flex: 1, minHeight: 0 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+        <button
+          type="button"
+          onClick={toggleVoice}
+          style={st.voiceToggle(voiceOn)}
+          title={voiceOn ? "Turn off the assistant's voice and avatar" : "Talk with a 3D assistant that answers out loud"}
+          data-voice-toggle={voiceOn ? "on" : "off"}
+        >
+          {voiceOn ? "🔊 Voice & avatar on" : "🔈 Voice & avatar"}
+        </button>
+      </div>
+      {voiceOn && (
+        <Suspense fallback={<div style={{ height: 170, borderRadius: 10, background: "#14110c", flexShrink: 0 }} />}>
+          <AvatarStage
+            ref={avatar}
+            height={typeof window !== "undefined" && window.innerHeight < 760 ? 150 : 190}
+            onState={(s) => {
+              if (s === "ready" && msgs.length === 1 && msgs[0].role === "assistant") speak(msgs[0].content);
+            }}
+          />
+          <div style={{ fontSize: 10.5, color: "#a99a80", margin: "6px 2px 8px" }}>
+            You're talking with JR's AI assistant, not a person. It can make mistakes — the JR team confirms everything.
+          </div>
+        </Suspense>
+      )}
+      <div ref={scroller} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 10, overflowY: "auto", paddingBottom: 10 }}>
         {msgs.map((m, k) => (
           <div key={k} style={m.role === "user" ? st.msgUser : st.msgBot}>{m.content}</div>
         ))}
@@ -580,7 +658,19 @@ function ChatTab() {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send()}
         />
-        <button style={{ ...st.btn, width: "auto", padding: "0 16px" }} onClick={send}>→</button>
+        {mic.supported && (
+          <button
+            type="button"
+            style={{ ...st.btn, width: "auto", padding: "0 12px", whiteSpace: "nowrap", flexShrink: 0, background: mic.listening ? "#cf6a5a" : "#ffffff14", color: mic.listening ? "#fff" : "#f2ece0" }}
+            onClick={() => { if (avatar.current) avatar.current.stop(); mic.listening ? mic.stop() : mic.start(); }}
+            title={mic.listening ? "Stop listening" : "Speak your question"}
+            aria-label={mic.listening ? "Stop listening" : "Speak your question"}
+            data-mic={mic.listening ? "on" : "off"}
+          >
+            {mic.listening ? "■ Stop" : "🎙 Speak"}
+          </button>
+        )}
+        <button style={{ ...st.btn, width: "auto", padding: "0 14px", whiteSpace: "nowrap", flexShrink: 0 }} onClick={() => send()} aria-label="Send">Send →</button>
       </div>
     </div>
   );
