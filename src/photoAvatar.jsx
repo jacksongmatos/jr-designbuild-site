@@ -90,7 +90,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
     fetch(BASE + "manifest.json")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("no manifest"))))
       .then(async (m) => {
-        const urls = [m.head || m.base, m.body, m.eyes && m.eyes.blink, ...Object.values(m.mouth.frames)].filter(Boolean);
+        const urls = [m.head || m.base, m.body, m.eyes && m.eyes.blink, ...Object.values((m.mouth && m.mouth.frames) || {})].filter(Boolean);
         await Promise.all(urls.map((u) => new Promise((ok, ko) => {
           const i = new Image(); i.onload = ok; i.onerror = ko; i.src = BASE + u;
         })));
@@ -120,7 +120,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
     let nextLook = performance.now() + 2000;
     const data = new Uint8Array(512);
     const set = (s) => {
-      if (s === shape || !mouthImg.current) return;
+      if (s === shape || !mouthImg.current || !man.mouth) return;
       shape = s;
       if (s !== "base") mouthImg.current.src = BASE + man.mouth.frames[s];
       mouthImg.current.style.visibility = s === "base" ? "hidden" : "visible";
@@ -329,7 +329,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
 
   const W = man ? man.width : 1;
   const H = man ? man.height : 1;
-  const box = man && man.mouth.box;
+  const box = man && man.mouth && man.mouth.box;
   const eb = man && man.eyes && man.eyes.box;
   const pivot = man && man.pivot;
   const crop = man && man.view; // [x,y,w,h] of the base image to show (head + shoulders)
@@ -354,8 +354,8 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
                 <img ref={eyesImg} src={BASE + man.eyes.blink} alt="" draggable={false}
                   style={{ position: "absolute", left: pct(eb[0], W), top: pct(eb[1], H), width: pct(eb[2], W), height: pct(eb[3], H), visibility: "hidden" }} />
               )}
-              <img ref={mouthImg} src={BASE + man.mouth.frames.slight} alt="" draggable={false} data-mouth
-                style={{ position: "absolute", left: pct(box[0], W), top: pct(box[1], H), width: pct(box[2], W), height: pct(box[3], H), visibility: "hidden" }} />
+              {box && <img ref={mouthImg} src={BASE + man.mouth.frames.slight} alt="" draggable={false} data-mouth
+                style={{ position: "absolute", left: pct(box[0], W), top: pct(box[1], H), width: pct(box[2], W), height: pct(box[3], H), visibility: "hidden" }} />}
             </div>
             {man.body && (
               <div ref={bodyBox} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%", willChange: "transform" }}>
