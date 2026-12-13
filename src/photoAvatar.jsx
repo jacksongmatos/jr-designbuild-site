@@ -80,6 +80,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
   const audio = useRef(null); // { ctx, analyser, src, buf }
   const hd = useRef(null);
   const listen = useRef(false);
+  const ready = useRef(false); // state lags one render; say() can be called from onState("ready")
 
   const report = (s) => { if (onState) onState(s); };
 
@@ -94,6 +95,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
           const i = new Image(); i.onload = ok; i.onerror = ko; i.src = BASE + u;
         })));
         if (!alive) return;
+        ready.current = true;
         setMan(m); setStatus("ready"); report("ready");
       })
       .catch(() => { if (alive) { setStatus("error"); report("error"); } });
@@ -298,7 +300,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
 
   useImperativeHandle(ref, () => ({
     say(text) {
-      if (status !== "ready") return;
+      if (!ready.current) return;
       stop();
       if (hd.current && hdState === "on") {
         report("speaking");
@@ -308,7 +310,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
     },
     // Jackson's own recorded voice; falls back to the assistant voice reading `text`
     async sayClip(url, text) {
-      if (status !== "ready") return;
+      if (!ready.current) return;
       stop();
       try { await playClip(url); } catch (_) { sayDevice(text); }
     },

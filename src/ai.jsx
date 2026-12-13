@@ -70,7 +70,7 @@ function WelcomeVideo({ onDone }) {
   );
 }
 const readVoicePref = () => {
-  try { return localStorage.getItem(VOICE_PREF) === "1"; } catch (_) { return false; }
+  try { return localStorage.getItem(VOICE_PREF) !== "0"; } catch (_) { return true; }
 };
 const saveVoicePref = (on) => {
   try { localStorage.setItem(VOICE_PREF, on ? "1" : "0"); } catch (_) {}
@@ -613,11 +613,13 @@ function ChatTab() {
     // Keep the collected details as hidden context for the AI.
     intakeRef.current = `[Intake already completed and saved — Name: ${form.name}; Phone: ${form.phone}; Email: ${form.email}; Address: ${form.address}; Project: ${form.scope}. Do not ask for these again and do not call submit_lead again unless something changes. Just help with the project.]`;
     const first = form.name.trim().split(/\s+/)[0];
-    const hello = [{ role: "assistant", content: `Thanks, ${first}! From here, I'm JR's AI assistant and I'll help with your ${form.scope} project. The JR team receives and reviews this whole conversation and will contact you as soon as possible. What would you like to know?` }];
+    const hello = [{ role: "assistant", content: `Thanks, ${first}! Tell me more about your ${form.scope} project — what would you like to do, and when are you hoping to start? The JR team receives and reviews this whole conversation and will contact you as soon as possible.` }];
     try { chatToken.current = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : null; } catch (_) { chatToken.current = null; }
     setMsgs(hello);
     logChat(hello);
     setPhase("chat");
+    if (avatar.current) avatar.current.stop();
+    speak(hello[0].content);
     setSubmitting(false);
   };
 
@@ -654,12 +656,56 @@ function ChatTab() {
 
   if (err) return <Fallback err={err} />;
 
+  const INTRO = "Hi, welcome to JR Design Build! I'm JR's AI assistant. To start our conversation and help you with your project, please fill in the details below: your name, phone, email, the project address, and what you'd like to do. Then tap Start.";
+  const introDone = useRef(false);
+  const sayIntro = () => {
+    if (introDone.current || phase !== "form") return;
+    introDone.current = true;
+    speak(INTRO);
+  };
+  const short = typeof window !== "undefined" && window.innerHeight < 760;
+  const topBar = (
+    <>
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8, flexShrink: 0 }}>
+        <button
+          type="button"
+          onClick={toggleVoice}
+          style={st.voiceToggle(voiceOn)}
+          title={voiceOn ? "Turn off the assistant's voice and avatar" : "Talk with an assistant that answers out loud"}
+          data-voice-toggle={voiceOn ? "on" : "off"}
+        >
+          {voiceOn ? "🔊 Voice & avatar on" : "🔈 Voice & avatar"}
+        </button>
+      </div>
+      {phase === "form" && hasWelcome && <WelcomeVideo onDone={sayIntro} />}
+      {voiceOn && (
+        <Suspense fallback={<div style={{ height: 150, borderRadius: 10, background: "#14110c", flexShrink: 0 }} />}>
+          {hasPhoto === null ? null : (() => { const Stage = hasPhoto ? PhotoAvatar : AvatarStage; return (
+          <Stage
+            ref={avatar}
+            height={phase === "form" ? (short ? 130 : 160) : (short ? 150 : 190)}
+            onState={(s) => {
+              if (s !== "ready") return;
+              if (phase === "form" && !hasWelcome) sayIntro();
+              else if (phase === "chat" && msgs.length === 1 && msgs[0].role === "assistant") speak(msgs[0].content);
+            }}
+          />
+          ); })()}
+          <div style={{ fontSize: 10.5, color: "#a99a80", margin: "6px 2px 8px", flexShrink: 0 }}>
+            You're talking with JR's AI assistant, not a person. It can make mistakes — the JR team confirms everything.
+          </div>
+        </Suspense>
+      )}
+    </>
+  );
+
   // ---- Phase 1: intake form ----
   if (phase === "form") {
     const missing = Object.values(errors).some(Boolean);
     return (
-      <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
-        <div style={{ flex: 1, overflowY: "auto", paddingBottom: 8 }}>
+      <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }}>
+        {topBar}
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", paddingBottom: 8 }}>
           <p style={{ ...st.note, marginTop: 0, marginBottom: 16, color: "#e7dcc4" }}>
             Welcome to JR Design Build. So we can help you properly, I just need a few details first —
             that way the JR team has your contact even if the connection drops. Then we'll continue in chat.
@@ -697,34 +743,7 @@ function ChatTab() {
   // ---- Phase 2: chat ----
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%", flex: 1, minHeight: 0 }}>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
-        <button
-          type="button"
-          onClick={toggleVoice}
-          style={st.voiceToggle(voiceOn)}
-          title={voiceOn ? "Turn off the assistant's voice and avatar" : "Talk with an assistant that answers out loud"}
-          data-voice-toggle={voiceOn ? "on" : "off"}
-        >
-          {voiceOn ? "🔊 Voice & avatar on" : "🔈 Voice & avatar"}
-        </button>
-      </div>
-      {hasWelcome && <WelcomeVideo />}
-      {voiceOn && (
-        <Suspense fallback={<div style={{ height: 170, borderRadius: 10, background: "#14110c", flexShrink: 0 }} />}>
-          {hasPhoto === null ? null : (() => { const Stage = hasPhoto ? PhotoAvatar : AvatarStage; return (
-          <Stage
-            ref={avatar}
-            height={typeof window !== "undefined" && window.innerHeight < 760 ? 150 : 190}
-            onState={(s) => {
-              if (s === "ready" && msgs.length === 1 && msgs[0].role === "assistant") speak(msgs[0].content);
-            }}
-          />
-          ); })()}
-          <div style={{ fontSize: 10.5, color: "#a99a80", margin: "6px 2px 8px" }}>
-            You're talking with JR's AI assistant, not a person. It can make mistakes — the JR team confirms everything.
-          </div>
-        </Suspense>
-      )}
+      {topBar}
       <div ref={scroller} style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", gap: 10, overflowY: "auto", paddingBottom: 10 }}>
         {msgs.map((m, k) => (
           <div key={k} style={m.role === "user" ? st.msgUser : st.msgBot}>{m.content}</div>
