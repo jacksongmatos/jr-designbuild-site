@@ -1,0 +1,33 @@
+{
+ "width": 1024,
+ "height": 1024,
+ "view": [
+  125,
+  100,
+  726,
+  726
+ ],
+ "base": "head.webp",
+ "head": "head.webp",
+ "body": "body.webp",
+ "pivot": [
+  495,
+  690
+ ],
+ "mouth": {
+  "box": [
+   396,
+   433,
+   179,
+   157
+  ],
+  "frames": {
+   "slight": "m-slight.webp",
+   "mid": "m-mid.webp",
+   "open": "m-open.webp",
+   "wide": "m-wide.webp",
+   "round": "m-round.webp"
+  }
+ },
+ "note": "interim: mouth shapes warped from one photo; replaced by the frames from the talking-photo video"
+}

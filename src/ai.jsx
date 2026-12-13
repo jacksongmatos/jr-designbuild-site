@@ -538,6 +538,8 @@ const INTAKE_FIELDS = [
 
 function ChatTab() {
   const [phase, setPhase] = useState("form"); // form | chat
+  const phaseRef = useRef("form");
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
   const [form, setForm] = useState({ name: "", phone: "", email: "", address: "", scope: "" });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -665,10 +667,18 @@ function ChatTab() {
 
   const INTRO = "Hi, welcome to JR Design Build! I'm JR's AI assistant. To start our conversation and help you with your project, please fill in the details below: your name, phone, email, the project address, and what you'd like to do. Then tap Start.";
   const introDone = useRef(false);
-  const sayIntro = () => {
+  // Jackson's own recorded opening (his real voice), then the assistant asks for the details.
+  const INTRO_CLIP = "/avatar/jackson/intro.m4a";
+  const FILL = "To start, please fill in the details below: your name, phone, email, the project address, and what you'd like to do. Then tap Start.";
+  const sayIntro = async () => {
     if (introDone.current || phase !== "form") return;
     introDone.current = true;
-    speak(INTRO);
+    const a = avatar.current;
+    if (!voiceOn || !a) return;
+    if (hasPhoto && !hasWelcome && a.sayClip) {
+      await a.sayClip(INTRO_CLIP, INTRO);
+      if (avatar.current && phaseRef.current === "form") avatar.current.say(FILL);
+    } else speak(hasWelcome ? FILL : INTRO);
   };
   const short = typeof window !== "undefined" && window.innerHeight < 760;
   const topBar = (

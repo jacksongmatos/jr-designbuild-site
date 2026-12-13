@@ -258,8 +258,17 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
     src.start();
   });
 
+  // iPhone / Safari only lets audio start after a tap: unlock on the visitor's first touch.
+  useEffect(() => {
+    const unlock = () => { try { ensureCtx(); } catch (_) {} };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
+
   const playClip = async (url) => {
     const a = ensureCtx();
+    try { await a.ctx.resume(); } catch (_) {}
+    if (a.ctx.state !== "running") throw new Error("audio locked");
     const res = await fetch(url);
     if (!res.ok) throw new Error("clip " + res.status);
     const buf = await a.ctx.decodeAudioData(await res.arrayBuffer());
