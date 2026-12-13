@@ -639,7 +639,9 @@ function ChatTab() {
       const done = [...next, { role: "assistant", content: data.reply }];
       setMsgs(done);
       logChat(done);
-      speak(data.reply);
+      if (data.faq && voiceOn && avatar.current && avatar.current.sayClip) {
+        avatar.current.sayClip(`/avatar/jackson/faq/${data.faq}.m4a`, data.say || data.reply);
+      } else speak(data.reply);
     } catch (e) {
       setErr("network");
     } finally {

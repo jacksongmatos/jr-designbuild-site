@@ -1,0 +1,47 @@
+// Answers recorded once in Jackson's cloned voice (public facts from knowledge.js only).
+// `a` is what the chat shows, `say` is what the voice reads (numbers spelled out).
+// The chat model answers with [[faq:<id>]] when one of these fits; the server swaps in the exact text and the
+// photo avatar plays /avatar/jackson/faq/<id>.m4a. Edit here AND regenerate the clip (jr-erp-portal
+// scripts/avatar-video) — the text and the audio must say the same thing.
+export const FAQ = [
+  { id: 1, q: "Who is JR Design Build?", a: "We're a design-build general contractor based in San Mateo, licensed and insured, CSLB license #1083248. Since 2021 we've completed 598+ projects in 51 Bay Area cities.", say: "We're a design-build general contractor based in San Mateo, licensed and insured, CSLB license one-zero-eight-three-two-four-eight. Since 2021 we've completed more than five hundred and ninety-eight projects in fifty-one Bay Area cities." },
+  { id: 2, q: "What does design-build mean?", a: "It means one team takes you from the first idea to the final walkthrough. Design, plans, engineering, permits and construction \u2014 all under one roof, so nothing falls between the cracks.", say: "It means one team takes you from the first idea to the final walkthrough. Design, plans, engineering, permits and construction \u2014 all under one roof, so nothing falls between the cracks." },
+  { id: 3, q: "Are you licensed and insured?", a: "Yes. We're a licensed general contractor in California, CSLB license #1083248, and fully insured.", say: "Yes. We're a licensed general contractor in California, CSLB license one-zero-eight-three-two-four-eight, and fully insured." },
+  { id: 4, q: "Which cities do you work in?", a: "The whole Bay Area. Most of our work is in San Mateo, San Francisco, Burlingame, Hillsborough, South San Francisco and Millbrae \u2014 and we've built in 51 cities so far.", say: "The whole Bay Area. Most of our work is in San Mateo, San Francisco, Burlingame, Hillsborough, South San Francisco and Millbrae \u2014 and we've built in fifty-one cities so far." },
+  { id: 5, q: "How much experience do you have?", a: "598+ projects since 2021, over $18M of work delivered, and 60 months in a row with active job sites.", say: "More than five hundred and ninety-eight projects since 2021, over eighteen million dollars of work delivered, and sixty months in a row with active job sites." },
+  { id: 6, q: "How do we start?", a: "With a free consultation. We visit your home, listen to what you want, measure and look at the house. Then we send you an itemized estimate.", say: "With a free consultation. We visit your home, listen to what you want, measure and look at the house. Then we send you an itemized estimate." },
+  { id: 7, q: "What is in the estimate?", a: "It's itemized by area, so you see exactly what you're paying for \u2014 no lump-sum surprises. When you're ready, you sign the contract electronically.", say: "It's itemized by area, so you see exactly what you're paying for \u2014 no lump-sum surprises. When you're ready, you sign the contract electronically." },
+  { id: 8, q: "Do you handle permits?", a: "Yes. Our team prepares the plans and engineering, submits to the city and tracks the permit, and we keep you updated along the way. Every city has its own timeline, so we'll tell you what to expect for yours.", say: "Yes. Our team prepares the plans and engineering, submits to the city and tracks the permit, and we keep you updated along the way. Every city has its own timeline, so we'll tell you what to expect for yours." },
+  { id: 9, q: "Do you have architects and engineers?", a: "Yes, we work with architects and engineers as part of our design-build process, so plans, engineering and permits are handled by our team.", say: "Yes, we work with architects and engineers as part of our design-build process, so plans, engineering and permits are handled by our team." },
+  { id: 10, q: "How do payments work?", a: "Progress payments tied to the work completed. You pay as the work is built, and any change is put in writing before we do it.", say: "Progress payments tied to the work completed. You pay as the work is built, and any change is put in writing before we do it." },
+  { id: 11, q: "Can I follow the progress?", a: "Yes. You get a client portal with progress, documents and invoices, and we plan the crew every day with site photos.", say: "Yes. You get a client portal with progress, documents and invoices, and we plan the crew every day with site photos." },
+  { id: 12, q: "What happens at the end?", a: "A final walkthrough with you, a certificate of completion, our warranty, and follow-up check-ins after the job.", say: "A final walkthrough with you, a certificate of completion, our warranty, and follow-up check-ins after the job." },
+  { id: 13, q: "Do you offer financing?", a: "Yes, through HFS Financial, and it doesn't require home equity. We can go over it during your consultation.", say: "Yes, through HFS Financial, and it doesn't require home equity. We can go over it during your consultation." },
+  { id: 14, q: "Do you remodel bathrooms?", a: "Yes, bathrooms are one of the projects we do most. We take care of the design, the permit when it's needed, and the whole construction.", say: "Yes, bathrooms are one of the projects we do most. We take care of the design, the permit when it's needed, and the whole construction." },
+  { id: 15, q: "Do you remodel kitchens?", a: "Yes. From layout and cabinets to electrical, plumbing and finishes, one team handles the whole kitchen.", say: "Yes. From layout and cabinets to electrical, plumbing and finishes, one team handles the whole kitchen." },
+  { id: 16, q: "Do you build ADUs?", a: "Yes, we design and build ADUs, including the plans, engineering and permits with the city.", say: "Yes, we design and build ADUs, including the plans, engineering and permits with the city." },
+  { id: 17, q: "Do you do additions?", a: "Yes, additions and structural work, with the engineering and permits included in our process.", say: "Yes, additions and structural work, with the engineering and permits included in our process." },
+  { id: 18, q: "Do you do whole-home remodels?", a: "Yes. Larger whole-home projects run in phases, with milestone billing, so you pay as each phase is built.", say: "Yes. Larger whole-home projects run in phases, with milestone billing, so you pay as each phase is built." },
+  { id: 19, q: "Windows, doors, roofing, decks?", a: "Yes. Windows and doors are actually our most frequent work, and we also do roofing, decks, exteriors and landscape.", say: "Yes. Windows and doors are actually our most frequent work, and we also do roofing, decks, exteriors and landscape." },
+  { id: 20, q: "Small jobs too?", a: "Every project starts with the same free consultation. Tell us what you need and we'll tell you honestly how we can help.", say: "Every project starts with the same free consultation. Tell us what you need and we'll tell you honestly how we can help." },
+  { id: 21, q: "How much will my project cost?", a: "Every house is different, so the honest answer comes after we see it. Book the free consultation, or use the Preliminary Estimate tab for a first idea, and we'll send you an itemized estimate.", say: "Every house is different, so the honest answer comes after we see it. Book the free consultation, or use the Preliminary Estimate tab for a first idea, and we'll send you an itemized estimate." },
+  { id: 22, q: "How long will it take?", a: "It depends on the scope and on the city's permit time. After the visit we give you a schedule for your project \u2014 we won't promise a date before we've seen the house.", say: "It depends on the scope and on the city's permit time. After the visit we give you a schedule for your project \u2014 we won't promise a date before we've seen the house." },
+  { id: 23, q: "How do I book a visit?", a: "Just leave your name and phone here, or tell me a good time. Our team reviews every conversation and will contact you as soon as possible.", say: "Just leave your name and phone here, or tell me a good time. Our team reviews every conversation and will contact you as soon as possible." },
+  { id: 24, q: "Can I talk to a person?", a: "Of course. Our team receives this whole conversation and will call you as soon as possible.", say: "Of course. Our team receives this whole conversation and will call you as soon as possible." },
+  { id: 25, q: "Thanks / goodbye", a: "Thank you for talking with us. Our team will be in touch soon \u2014 let's build something great together.", say: "Thank you for talking with us. Our team will be in touch soon \u2014 let's build something great together." },
+];
+
+export const FAQ_PROMPT = `
+=== JACKSON'S RECORDED ANSWERS ===
+Some common questions have an answer recorded in Jackson's own voice. When the visitor's LAST message is
+plainly one of these questions (same meaning, any wording) and the intake is already done, reply with ONLY
+the tag, e.g. [[faq:6]] — nothing before or after it. Otherwise answer normally. Never use a tag for a
+question that is only partly covered or that asks about their specific house, price or date.
+${FAQ.map((f) => `[[faq:${f.id}]] ${f.q}`).join("\n")}
+`;
+
+export function faqReply(text) {
+  const m = /^\s*\[\[faq:(\d+)\]\]\s*$/.exec(String(text || ""));
+  if (!m) return null;
+  return FAQ.find((f) => f.id === Number(m[1])) || null;
+}

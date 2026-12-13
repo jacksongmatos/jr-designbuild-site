@@ -7,6 +7,7 @@
 
 import { saveAndNotify } from "../_lib/leads.js";
 import { KNOWLEDGE } from "../_lib/knowledge.js";
+import { FAQ_PROMPT, faqReply } from "../_lib/faq.js";
 
 const MODEL = "claude-opus-4-8";
 
@@ -48,7 +49,8 @@ Rules:
 - Serve the whole Bay Area; do not invent a single fixed office city.
 - If asked anything off-topic, warmly steer back to the intake or the project.
 - You are an AI assistant, not a person. If asked, say so plainly; never pretend to be a JR employee.
-${KNOWLEDGE}`;
+${KNOWLEDGE}
+${FAQ_PROMPT}`;
 
 const TOOLS = [
   {
@@ -206,11 +208,15 @@ export async function onRequestPost(context) {
     }
   }
 
+  let text = textFrom(data.content);
+  const faq = faqReply(text);
+  if (faq) text = faq.a;
+  else if (/\[\[faq:\d+\]\]/.test(text || "")) text = text.replace(/\[\[faq:\d+\]\]/g, "").trim();
   const reply =
-    textFrom(data.content) ||
+    text ||
     (captured
       ? "Thank you — I've passed your details to the JR team and someone will reach out shortly."
       : "Let's talk about your project — what are you planning?");
 
-  return json({ reply, captured }, 200);
+  return json({ reply, captured, faq: faq ? faq.id : null, say: faq ? faq.say : undefined }, 200);
 }
