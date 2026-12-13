@@ -22,6 +22,7 @@ const PHOTO_MANIFEST = "/avatar/jackson/manifest.json";
 function usePhotoAvatar() {
   const [ok, setOk] = useState(null); // null = still checking
   useEffect(() => {
+    if (!AVATAR_ENABLED) return undefined;
     let alive = true;
     fetch(PHOTO_MANIFEST)
       .then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : null))
@@ -31,6 +32,9 @@ function usePhotoAvatar() {
   }, []);
   return ok;
 }
+// Voice + avatar paused (Jackson, 12/13/2026: "tira o avatar por agora e o audio, fazemos depois").
+// Flip to true to bring back the toggle, the avatar and the spoken intro.
+const AVATAR_ENABLED = false;
 const VOICE_PREF = "jr_chat_voice";
 // Jackson's welcome video (his photo + his voice, generated once). Shown only when the file exists.
 const WELCOME_VIDEO = "/avatar/welcome.mp4";
@@ -38,6 +42,7 @@ const WELCOME_POSTER = "/avatar/welcome.jpg";
 function useWelcomeVideo() {
   const [ok, setOk] = useState(false);
   useEffect(() => {
+    if (!AVATAR_ENABLED) return undefined;
     let alive = true;
     fetch(WELCOME_VIDEO, { method: "HEAD" })
       .then((r) => { if (alive && r.ok && /video\//.test(r.headers.get("content-type") || "")) setOk(true); })
@@ -566,7 +571,8 @@ function ChatTab() {
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState(null);
   const scroller = useRef(null);
-  const [voiceOn, setVoiceOn] = useState(readVoicePref);
+  const [voiceOnPref, setVoiceOn] = useState(readVoicePref);
+  const voiceOn = AVATAR_ENABLED && voiceOnPref;
   const hasWelcome = useWelcomeVideo();
   const hasPhoto = usePhotoAvatar();
   const avatar = useRef(null);
@@ -681,7 +687,11 @@ function ChatTab() {
     } else speak(hasWelcome ? FILL : INTRO);
   };
   const short = typeof window !== "undefined" && window.innerHeight < 760;
-  const topBar = (
+  const topBar = !AVATAR_ENABLED ? (
+    <div style={{ fontSize: 10.5, color: "#a99a80", margin: "0 2px 8px", flexShrink: 0 }}>
+      You're talking with JR's AI assistant, not a person. It can make mistakes — the JR team confirms everything.
+    </div>
+  ) : (
     <>
       <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8, flexShrink: 0 }}>
         <button
