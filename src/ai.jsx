@@ -17,6 +17,43 @@ import { navigate } from "./nav";
 // 3D avatar + voice: its own chunk, loaded only when the visitor turns it on.
 const AvatarStage = lazy(() => import("./avatar.jsx"));
 const VOICE_PREF = "jr_chat_voice";
+// Jackson's welcome video (his photo + his voice, generated once). Shown only when the file exists.
+const WELCOME_VIDEO = "/avatar/welcome.mp4";
+const WELCOME_POSTER = "/avatar/welcome.jpg";
+function useWelcomeVideo() {
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetch(WELCOME_VIDEO, { method: "HEAD" })
+      .then((r) => { if (alive && r.ok && /video\//.test(r.headers.get("content-type") || "")) setOk(true); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  return ok;
+}
+
+function WelcomeVideo({ onDone }) {
+  const [closed, setClosed] = useState(false);
+  if (closed) return null;
+  const finish = () => { setClosed(true); if (onDone) onDone(); };
+  return (
+    <div style={{ position: "relative", borderRadius: 10, overflow: "hidden", border: "1px solid #c9a25e55", marginBottom: 8, flexShrink: 0, background: "#000" }} data-welcome-video>
+      <video
+        src={WELCOME_VIDEO}
+        poster={WELCOME_POSTER}
+        controls
+        playsInline
+        preload="metadata"
+        onEnded={finish}
+        style={{ width: "100%", maxHeight: 220, display: "block", background: "#000" }}
+      />
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 10px", background: "#14110c" }}>
+        <span style={{ fontSize: 11, color: "#c9b48a" }}>A word from Jackson, founder · AI version</span>
+        <button type="button" onClick={finish} style={{ background: "none", border: "1px solid #ffffff22", color: "#f2ece0", borderRadius: 12, padding: "3px 10px", fontSize: 11, cursor: "pointer" }}>Skip ›</button>
+      </div>
+    </div>
+  );
+}
 const readVoicePref = () => {
   try { return localStorage.getItem(VOICE_PREF) === "1"; } catch (_) { return false; }
 };
@@ -490,6 +527,22 @@ function ChatTab() {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const intakeRef = useRef(null);
+  const chatToken = useRef(null);
+  // The whole conversation goes to the JR team (CRM lead ▸ 💬 Website chat) to review and call back.
+  const logChat = (list) => {
+    if (!chatToken.current) return;
+    try {
+      fetch("/api/chat-log", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        keepalive: true,
+        body: JSON.stringify({
+          token: chatToken.current, name: form.name, phone: form.phone, email: form.email,
+          project: form.scope, messages: list,
+        }),
+      }).catch(() => {});
+    } catch (_) {}
+  };
 
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState("");
@@ -497,6 +550,7 @@ function ChatTab() {
   const [err, setErr] = useState(null);
   const scroller = useRef(null);
   const [voiceOn, setVoiceOn] = useState(readVoicePref);
+  const hasWelcome = useWelcomeVideo();
   const avatar = useRef(null);
   const toggleVoice = () => {
     const on = !voiceOn;
@@ -543,7 +597,10 @@ function ChatTab() {
     // Keep the collected details as hidden context for the AI.
     intakeRef.current = `[Intake already completed and saved — Name: ${form.name}; Phone: ${form.phone}; Email: ${form.email}; Address: ${form.address}; Project: ${form.scope}. Do not ask for these again and do not call submit_lead again unless something changes. Just help with the project.]`;
     const first = form.name.trim().split(/\s+/)[0];
-    setMsgs([{ role: "assistant", content: `Perfect, ${first}! I've got your details — the JR team has everything and will reach out shortly. In the meantime, I can help with your ${form.scope} project. What would you like to know?` }]);
+    const hello = [{ role: "assistant", content: `Thanks, ${first}! From here, I'm JR's AI assistant and I'll help with your ${form.scope} project. The JR team receives and reviews this whole conversation and will contact you as soon as possible. What would you like to know?` }];
+    try { chatToken.current = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : null; } catch (_) { chatToken.current = null; }
+    setMsgs(hello);
+    logChat(hello);
     setPhase("chat");
     setSubmitting(false);
   };
@@ -553,6 +610,7 @@ function ChatTab() {
     if (!text || loading) return;
     const next = [...msgs, { role: "user", content: text }];
     setMsgs(next); setInput(""); setLoading(true); setErr(null);
+    logChat(next);
     try {
       const convo = [{ role: "user", content: intakeRef.current || "" }, ...next];
       const r = await fetch("/api/chat", {
@@ -562,7 +620,9 @@ function ChatTab() {
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(data.error || "error"); return; }
-      setMsgs([...next, { role: "assistant", content: data.reply }]);
+      const done = [...next, { role: "assistant", content: data.reply }];
+      setMsgs(done);
+      logChat(done);
       speak(data.reply);
     } catch (e) {
       setErr("network");
@@ -630,6 +690,7 @@ function ChatTab() {
           {voiceOn ? "🔊 Voice & avatar on" : "🔈 Voice & avatar"}
         </button>
       </div>
+      {hasWelcome && <WelcomeVideo />}
       {voiceOn && (
         <Suspense fallback={<div style={{ height: 170, borderRadius: 10, background: "#14110c", flexShrink: 0 }} />}>
           <AvatarStage
