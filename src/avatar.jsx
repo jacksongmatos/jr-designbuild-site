@@ -28,21 +28,8 @@ export function hasWebGL() {
   }
 }
 
-// Speakable text: no markdown, no URLs, no emoji noise.
-export function speakable(text) {
-  return String(text || "")
-    .replace(/https?:\/\/\S+/g, "")
-    .replace(/[*_#`>]+/g, "")
-    .replace(/\(\s*\)/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-export function sentences(text) {
-  const s = speakable(text);
-  if (!s) return [];
-  return (s.match(/[^.!?]+[.!?]+["')\]]?|[^.!?]+$/g) || [s]).map((x) => x.trim()).filter(Boolean);
-}
+export { speakable, sentences } from "./speech.js";
+import { speakable, sentences } from "./speech.js";
 
 function pickDeviceVoice() {
   if (typeof window === "undefined" || !window.speechSynthesis) return null;

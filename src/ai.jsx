@@ -16,6 +16,21 @@ import { navigate } from "./nav";
 
 // 3D avatar + voice: its own chunk, loaded only when the visitor turns it on.
 const AvatarStage = lazy(() => import("./avatar.jsx"));
+// Jackson's 2D talking photo (live). Used instead of the 3D character when its files are published.
+const PhotoAvatar = lazy(() => import("./photoAvatar.jsx"));
+const PHOTO_MANIFEST = "/avatar/jackson/manifest.json";
+function usePhotoAvatar() {
+  const [ok, setOk] = useState(null); // null = still checking
+  useEffect(() => {
+    let alive = true;
+    fetch(PHOTO_MANIFEST)
+      .then((r) => (r.ok && /json/.test(r.headers.get("content-type") || "") ? r.json() : null))
+      .then((m) => { if (alive) setOk(!!(m && m.base)); })
+      .catch(() => { if (alive) setOk(false); });
+    return () => { alive = false; };
+  }, []);
+  return ok;
+}
 const VOICE_PREF = "jr_chat_voice";
 // Jackson's welcome video (his photo + his voice, generated once). Shown only when the file exists.
 const WELCOME_VIDEO = "/avatar/welcome.mp4";
@@ -551,6 +566,7 @@ function ChatTab() {
   const scroller = useRef(null);
   const [voiceOn, setVoiceOn] = useState(readVoicePref);
   const hasWelcome = useWelcomeVideo();
+  const hasPhoto = usePhotoAvatar();
   const avatar = useRef(null);
   const toggleVoice = () => {
     const on = !voiceOn;
@@ -684,7 +700,7 @@ function ChatTab() {
           type="button"
           onClick={toggleVoice}
           style={st.voiceToggle(voiceOn)}
-          title={voiceOn ? "Turn off the assistant's voice and avatar" : "Talk with a 3D assistant that answers out loud"}
+          title={voiceOn ? "Turn off the assistant's voice and avatar" : "Talk with an assistant that answers out loud"}
           data-voice-toggle={voiceOn ? "on" : "off"}
         >
           {voiceOn ? "🔊 Voice & avatar on" : "🔈 Voice & avatar"}
@@ -693,13 +709,15 @@ function ChatTab() {
       {hasWelcome && <WelcomeVideo />}
       {voiceOn && (
         <Suspense fallback={<div style={{ height: 170, borderRadius: 10, background: "#14110c", flexShrink: 0 }} />}>
-          <AvatarStage
+          {hasPhoto === null ? null : (() => { const Stage = hasPhoto ? PhotoAvatar : AvatarStage; return (
+          <Stage
             ref={avatar}
             height={typeof window !== "undefined" && window.innerHeight < 760 ? 150 : 190}
             onState={(s) => {
               if (s === "ready" && msgs.length === 1 && msgs[0].role === "assistant") speak(msgs[0].content);
             }}
           />
+          ); })()}
           <div style={{ fontSize: 10.5, color: "#a99a80", margin: "6px 2px 8px" }}>
             You're talking with JR's AI assistant, not a person. It can make mistakes — the JR team confirms everything.
           </div>
