@@ -72,6 +72,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
   const mouthImg = useRef(null);
   const eyesImg = useRef(null);
   const headBox = useRef(null);
+  const bodyBox = useRef(null);
   const sched = useRef([]); // [{t,end,shape}] in seconds (performance.now()/1000)
   const queue = useRef([]);
   const speaking = useRef(false);
@@ -88,7 +89,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
     fetch(BASE + "manifest.json")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("no manifest"))))
       .then(async (m) => {
-        const urls = [m.base, m.eyes && m.eyes.blink, ...Object.values(m.mouth.frames)].filter(Boolean);
+        const urls = [m.head || m.base, m.body, m.eyes && m.eyes.blink, ...Object.values(m.mouth.frames)].filter(Boolean);
         await Promise.all(urls.map((u) => new Promise((ok, ko) => {
           const i = new Image(); i.onload = ok; i.onerror = ko; i.src = BASE + u;
         })));
@@ -113,6 +114,8 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
     let blinkUntil = 0;
     let flipAt = 0;
     let flip = false;
+    let talkLevel = 0, look = 0, lookTo = 0, tilt = 0;
+    let nextLook = performance.now() + 2000;
     const data = new Uint8Array(512);
     const set = (s) => {
       if (s === shape || !mouthImg.current) return;
@@ -144,13 +147,28 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
       // blink
       if (now > nextBlink) { blinkUntil = now + 130; nextBlink = now + 2600 + Math.random() * 3200; }
       if (eyesImg.current) eyesImg.current.style.visibility = now < blinkUntil ? "visible" : "hidden";
-      // head: breathing + small sway, a bit more while talking, tilt while listening
+      // head + body: breathing, sway, a look to the side now and then, nods while talking,
+      // a tilt while listening. The head turns around the base of the neck, over the body.
+      const talk = target !== "base" ? 1 : 0;
+      talkLevel += ((talk ? 1 : 0) - talkLevel) * 0.08;
+      if (now > nextLook) {
+        lookTo = (Math.random() - 0.5) * (speaking.current ? 2.2 : 4);
+        nextLook = now + 3500 + Math.random() * 4000;
+      }
+      look += (lookTo - look) * 0.03;
+      const lt = listen.current ? 1 : 0;
+      tilt += (lt * 3.2 - tilt) * 0.05;
       if (headBox.current) {
-        const talk = target !== "base" ? 1 : 0;
-        const r = Math.sin(t * 0.7) * 0.6 + (listen.current ? 1.4 : 0) + talk * Math.sin(t * 3.1) * 0.5;
-        const y = Math.sin(t * 1.3) * 1.2 + talk * Math.sin(t * 5.3) * 0.8;
-        const s = 1 + Math.sin(t * 1.1) * 0.004;
-        headBox.current.style.transform = `translateY(${y.toFixed(2)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+        const r = Math.sin(t * 0.55) * 1.1 + look + tilt + talkLevel * (Math.sin(t * 2.7) * 1.4 + Math.sin(t * 4.3) * 0.6);
+        const x = look * 1.6 + Math.sin(t * 0.37) * 1.2;
+        const y = Math.sin(t * 1.25) * 1.0 + talkLevel * Math.abs(Math.sin(t * 3.4)) * 2.2 - lt * 1.5;
+        headBox.current.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${r.toFixed(2)}deg)`;
+      }
+      if (bodyBox.current) {
+        const br = Math.sin(t * 0.55 - 0.6) * 0.35 + look * 0.15 + tilt * 0.12;
+        const by = Math.sin(t * 1.25) * 0.9 - lt * 0.8;
+        const bs = 1 + Math.sin(t * 1.25) * 0.006;
+        bodyBox.current.style.transform = `translateY(${by.toFixed(2)}px) rotate(${br.toFixed(2)}deg) scale(${bs.toFixed(4)})`;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -302,6 +320,7 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
   const H = man ? man.height : 1;
   const box = man && man.mouth.box;
   const eb = man && man.eyes && man.eyes.box;
+  const pivot = man && man.pivot;
   const crop = man && man.view; // [x,y,w,h] of the base image to show (head + shoulders)
   const vw = crop ? crop[2] : W;
   const vh = crop ? crop[3] : H;
@@ -313,24 +332,25 @@ const PhotoAvatar = forwardRef(function PhotoAvatar({ height = 210, onState }, r
       data-avatar-kind="photo"
     >
       {man && (
-        <div style={{ position: "relative", height: "100%", aspectRatio: `${vw} / ${vh}`, overflow: "hidden", WebkitMaskImage: EDGE_FADE, maskImage: EDGE_FADE }}>
-          <div
-            ref={headBox}
-            style={{
-              position: "absolute",
-              width: pct(W, vw), height: pct(H, vh),
-              left: crop ? `-${pct(crop[0], vw)}` : 0, top: crop ? `-${pct(crop[1], vh)}` : 0,
-              transformOrigin: box ? `${pct(box[0] + box[2] / 2, W)} 85%` : "50% 85%",
-              willChange: "transform",
-            }}
-          >
-            <img src={BASE + man.base} alt="Jackson, founder of JR Design Build (AI version)" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
-            {eb && (
-              <img ref={eyesImg} src={BASE + man.eyes.blink} alt="" draggable={false}
-                style={{ position: "absolute", left: pct(eb[0], W), top: pct(eb[1], H), width: pct(eb[2], W), height: pct(eb[3], H), visibility: "hidden" }} />
+        <div style={{ position: "relative", height: "100%", aspectRatio: `${vw} / ${vh}`, overflow: "hidden", ...(man.body ? {} : { WebkitMaskImage: EDGE_FADE, maskImage: EDGE_FADE }) }}>
+          <div style={{ position: "absolute", width: pct(W, vw), height: pct(H, vh), left: crop ? `-${pct(crop[0], vw)}` : 0, top: crop ? `-${pct(crop[1], vh)}` : 0 }}>
+            <div
+              ref={headBox}
+              style={{ position: "absolute", inset: 0, transformOrigin: pivot ? `${pct(pivot[0], W)} ${pct(pivot[1], H)}` : "50% 85%", willChange: "transform" }}
+            >
+              <img src={BASE + (man.head || man.base)} alt="Jackson, founder of JR Design Build (AI version)" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+              {eb && (
+                <img ref={eyesImg} src={BASE + man.eyes.blink} alt="" draggable={false}
+                  style={{ position: "absolute", left: pct(eb[0], W), top: pct(eb[1], H), width: pct(eb[2], W), height: pct(eb[3], H), visibility: "hidden" }} />
+              )}
+              <img ref={mouthImg} src={BASE + man.mouth.frames.slight} alt="" draggable={false} data-mouth
+                style={{ position: "absolute", left: pct(box[0], W), top: pct(box[1], H), width: pct(box[2], W), height: pct(box[3], H), visibility: "hidden" }} />
+            </div>
+            {man.body && (
+              <div ref={bodyBox} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%", willChange: "transform" }}>
+                <img src={BASE + man.body} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+              </div>
             )}
-            <img ref={mouthImg} src={BASE + man.mouth.frames.slight} alt="" draggable={false}
-              style={{ position: "absolute", left: pct(box[0], W), top: pct(box[1], H), width: pct(box[2], W), height: pct(box[3], H), visibility: "hidden" }} />
           </div>
         </div>
       )}
